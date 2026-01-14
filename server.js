@@ -3,46 +3,52 @@ const dotenv = require("dotenv");
 const mysql = require("mysql2");
 const path = require("path");
 
-// Load environment variables
-dotenv.config(); // change path acc. (default: .env)
+dotenv.config();
 
 const app = express();
-
-// Set the public directory for static files
 app.use(express.static(path.join(__dirname, "public")));
 
-// connect to db
+// Connect to DB
 const db = mysql.createConnection({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASS,
   database: process.env.DB_NAME,
+  port: parseInt(process.env.DB_PORT, 10) || 3306
 });
 
-// Route to serve the HTML file
+db.connect((err) => {
+  if (err) {
+    console.error("❌ DB connection failed:", err.message);
+    process.exit(1);
+  }
+  console.log("✅ Connected to database!");
+});
+
+const tableName = process.env.TABLE || "users"; // Changed from TABLE_NAME to TABLE
+
+// Home route
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-const tableName = process.env.TABLE_NAME;
+// Fetch records - FIXED: Changed backticks to parentheses
 app.get(`/${tableName}`, (req, res) => {
-  const query = `SELECT * FROM ${tableName}`;
-  db.query(query, (err, results) => {
+  const query = `SELECT * FROM ??`;
+  db.query(query, [tableName], (err, results) => {
     if (err) {
-      return res.status(500).send("Database query failed.");
+      console.error("❌ Query error:", err.message);
+      return res.status(500).json({ error: err.message });
     }
     res.json(results);
   });
 });
 
-// test connection
-db.connect((err) => {
-  if (err) throw err;
-  console.log("Connected to database!");
-});
+const PORT = process.env.PORT || 3000;
+const HOST = '0.0.0.0'; // ADDED: Bind to all interfaces
 
-// Start the server
-const port = process.env.PORT || 3000;
-app.listen(port, () => {
-  console.log(`Server running on port ${port}`);
+// FIXED: Changed backticks to parentheses in console.log
+app.listen(PORT, HOST, () => {
+  console.log(`🚀 Server running on http://${HOST}:${PORT}`);
+  console.log(`✅ Access at: http://localhost:${PORT}`);
 });

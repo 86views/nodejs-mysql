@@ -3,3 +3,9 @@ node_modules/
 
 # dotenv environment variable files
 .env
+
+
+*.pem
+*.tfstate
+*.tfstate.backup
+.terraform/

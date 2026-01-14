@@ -1,0 +1,275 @@
+# outputs.tf - Combined outputs for EC2 and S3
+
+# ======================
+# EC2 INSTANCE OUTPUTS
+# ======================
+
+output "instance_public_ip" {
+  value       = aws_instance.nodejs_server.public_ip
+  description = "Public IP address of the EC2 instance"
+}
+
+output "instance_private_ip" {
+  value       = aws_instance.nodejs_server.private_ip
+  description = "Private IP address of the EC2 instance"
+}
+
+output "instance_id" {
+  value       = aws_instance.nodejs_server.id
+  description = "ID of the EC2 instance"
+}
+
+output "instance_arn" {
+  value       = aws_instance.nodejs_server.arn
+  description = "ARN of the EC2 instance"
+}
+
+output "instance_az" {
+  value       = aws_instance.nodejs_server.availability_zone
+  description = "Availability zone where the instance is deployed"
+}
+
+# output "ssh_command" {
+#   value       = "ssh -i /home/oluseun/projects/nodejs-mysql/config/nodejs-key.pem ubuntu@${aws_instance.nodejs_server.public_ip}"
+#   description = "SSH command to connect to the EC2 instance"
+# }
+
+# output "ssh_command" {
+#   value       = "ssh -i /home/oluseun/projects/nodejs-mysql/config/nodejs-key ec2-user@${aws_instance.nodejs_server.public_ip}"
+#   description = "SSH command to connect to the EC2 instance (use ec2-user for Amazon Linux 2 AMI)"
+#   sensitive   = false  # Optional: set to true if you prefer not to show the IP in plain output
+# }
+
+output "ssh_command" {
+  value       = "ssh -i /home/oluseun/projects/nodejs-mysql/config/nodejs-key -o StrictHostKeyChecking=no ec2-user@${aws_instance.nodejs_server.public_ip}"
+  description = "SSH command (skips host key check for easier first connection)"
+}
+
+output "web_url_http" {
+  value       = "http://${aws_instance.nodejs_server.public_ip}"
+  description = "HTTP URL to access the web application"
+}
+
+output "web_url_https" {
+  value       = "https://${aws_instance.nodejs_server.public_ip}"
+  description = "HTTPS URL to access the web application"
+}
+
+output "nodejs_app_url" {
+  value       = "http://${aws_instance.nodejs_server.public_ip}:3000"
+  description = "URL to access the Node.js application on port 3000"
+}
+
+# ======================
+# SECURITY GROUP OUTPUTS
+# ======================
+
+output "security_group_id" {
+  value       = aws_security_group.nodejs_sg.id
+  description = "ID of the security group"
+}
+
+output "security_group_name" {
+  value       = aws_security_group.nodejs_sg.name
+  description = "Name of the security group"
+}
+
+output "security_group_arn" {
+  value       = aws_security_group.nodejs_sg.arn
+  description = "ARN of the security group"
+}
+
+# ======================
+# KEY PAIR OUTPUTS
+# ======================
+
+output "key_pair_name" {
+  value       = aws_key_pair.nodejs_kp.key_name
+  description = "Name of the key pair created for SSH access"
+}
+
+output "key_pair_id" {
+  value       = aws_key_pair.nodejs_kp.key_pair_id
+  description = "ID of the key pair"
+}
+
+output "key_file_path" {
+  value       = local_file.nodejs_pem.filename
+  description = "Local file path to the downloaded private key"
+}
+
+output "key_permissions_command" {
+  value       = "chmod 400 ${local_file.nodejs_pem.filename}"
+  description = "Command to set proper permissions on the private key"
+}
+
+
+# ======================
+# S3 BUCKET OUTPUTS
+# ======================
+
+output "s3_app_bucket_name" {
+  value       = aws_s3_bucket.nodejs_app_bucket.bucket
+  description = "Name of the S3 bucket for application assets"
+}
+
+output "s3_app_bucket_arn" {
+  value       = aws_s3_bucket.nodejs_app_bucket.arn
+  description = "ARN of the S3 application bucket"
+}
+
+output "s3_app_bucket_region" {
+  value       = aws_s3_bucket.nodejs_app_bucket.region
+  description = "Region of the S3 application bucket"
+}
+
+output "s3_app_bucket_domain_name" {
+  value       = aws_s3_bucket.nodejs_app_bucket.bucket_domain_name
+  description = "Domain name of the S3 application bucket"
+}
+
+output "s3_app_bucket_url" {
+  value       = "https://${aws_s3_bucket.nodejs_app_bucket.bucket}.s3.${aws_s3_bucket.nodejs_app_bucket.region}.amazonaws.com"
+  description = "Full URL of the S3 application bucket"
+}
+
+output "s3_logs_bucket_name" {
+  value       = aws_s3_bucket.app_logs_bucket.bucket
+  description = "Name of the S3 bucket for application logs"
+}
+
+output "s3_logs_bucket_arn" {
+  value       = aws_s3_bucket.app_logs_bucket.arn
+  description = "ARN of the S3 logs bucket"
+}
+
+output "s3_logs_bucket_lifecycle_days" {
+  value       = 1
+  description = "Number of days before logs are automatically deleted"
+}
+
+# ======================
+# S3 OBJECTS OUTPUTS
+# ======================
+
+output "uploaded_images_count" {
+  value       = length(local.image_files)
+  description = "Number of image files uploaded to S3"
+}
+
+output "uploaded_images_list" {
+  value       = local.image_files
+  description = "List of image files uploaded to S3"
+  sensitive   = false
+}
+
+output "s3_images_base_url" {
+  value       = "https://${aws_s3_bucket.nodejs_app_bucket.bucket}.s3.${aws_s3_bucket.nodejs_app_bucket.region}.amazonaws.com/images/"
+  description = "Base URL for accessing uploaded images"
+}
+
+output "s3_object_ids" {
+  value       = [for obj in aws_s3_object.nodejs_app_objects : obj.id]
+  description = "List of S3 object IDs for uploaded images"
+}
+
+
+# ======================
+# USEFUL COMMANDS OUTPUTS
+# ======================
+
+output "upload_to_s3_command" {
+  value       = try("aws s3 sync ./dist/ s3://${aws_s3_bucket.nodejs_app_bucket.bucket}/ --delete", "S3 bucket not created")
+  description = "Command to upload/distribute files to S3 bucket"
+}
+
+output "list_s3_contents_command" {
+  value       = try("aws s3 ls s3://${aws_s3_bucket.nodejs_app_bucket.bucket}/ --recursive", "S3 bucket not created")
+  description = "Command to list all files in S3 bucket"
+}
+
+output "mysql_connection_command" {
+  value       = "mysql -h ${aws_instance.nodejs_server.private_ip} -u root -p"
+  description = "MySQL connection command (from within the VPC)"
+}
+
+output "scp_upload_command" {
+  value       = "scp -i /home/oluseun/projects/nodejs-mysql/config/nodejs-key.pem -r ./local/files ubuntu@${aws_instance.nodejs_server.public_ip}:/home/ubuntu/"
+  description = "Command to upload files to EC2 instance via SCP"
+}
+
+# ======================
+# SUMMARY OUTPUTS
+# ======================
+
+output "deployment_summary" {
+  value = <<-EOT
+    ==========================================
+    NODE.JS + MYSQL DEPLOYMENT SUMMARY
+    ==========================================
+    EC2 Instance:
+      Public IP:  ${aws_instance.nodejs_server.public_ip}
+      SSH Command: ssh -i /home/oluseun/projects/nodejs-mysql/config/nodejs-key.pem ubuntu@${aws_instance.nodejs_server.public_ip}
+      Web URL:     http://${aws_instance.nodejs_server.public_ip}
+      Node.js URL: http://${aws_instance.nodejs_server.public_ip}:3000
+    
+    S3 Buckets:
+      App Bucket:  ${try(aws_s3_bucket.nodejs_app_bucket.bucket, "Not created")}
+      Logs Bucket: ${try(aws_s3_bucket.app_logs_bucket.bucket, "Not created")}
+    
+    Security:
+      Key Pair:    ${aws_key_pair.nodejs_kp.key_name}
+      Key File:    ${local_file.nodejs_pem.filename}
+      SSH Access:  Restricted to IP: 143.105.102.150/32
+    
+    ==========================================
+    EOT
+  description = "Complete deployment summary"
+}
+
+output "quick_start_commands" {
+  value = <<-EOT
+    Quick Start Commands:
+    1. Set key permissions: chmod 400 /home/oluseun/projects/nodejs-mysql/config/nodejs-key.pem
+    2. SSH to instance: ssh -i /home/oluseun/projects/nodejs-mysql/config/nodejs-key.pem ubuntu@${aws_instance.nodejs_server.public_ip}
+    3. Access web app: curl http://${aws_instance.nodejs_server.public_ip}
+    4. Upload to S3: aws s3 cp ./file.txt s3://${try(aws_s3_bucket.nodejs_app_bucket.bucket, "bucket-name")}/
+    EOT
+  description = "Quick start commands for the deployment"
+}
+
+# ======================
+# CONDITIONAL OUTPUTS
+# ======================
+
+# These outputs use try() to avoid errors if S3 resources aren't defined
+output "all_bucket_names" {
+  value = [
+    try(aws_s3_bucket.nodejs_app_bucket.bucket, ""),
+    try(aws_s3_bucket.app_logs_bucket.bucket, "")
+  ]
+  description = "List of all S3 bucket names created"
+}
+
+output "all_bucket_arns" {
+  value = [
+    try(aws_s3_bucket.nodejs_app_bucket.arn, ""),
+    try(aws_s3_bucket.app_logs_bucket.arn, "")
+  ]
+  description = "List of all S3 bucket ARNs"
+}
+
+# ======================
+# TROUBLESHOOTING OUTPUTS
+# ======================
+
+output "troubleshooting_commands" {
+  value = <<-EOT
+    Troubleshooting Commands:
+    1. Check instance status: aws ec2 describe-instances --instance-ids ${aws_instance.nodejs_server.id}
+    2. View security group: aws ec2 describe-security-groups --group-ids ${aws_security_group.nodejs_sg.id}
+    3. Test SSH connection: ssh -i /home/oluseun/projects/nodejs-mysql/config/nodejs-key.pem -v ubuntu@${aws_instance.nodejs_server.public_ip}
+    4. Test web server: curl -v http://${aws_instance.nodejs_server.public_ip}
+    EOT
+  description = "Useful troubleshooting commands"
+}
