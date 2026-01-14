@@ -2,7 +2,6 @@ const express = require("express");
 const dotenv = require("dotenv");
 const mysql = require("mysql2");
 const path = require("path");
-const { Server } = require("http");
 
 dotenv.config();
 
@@ -55,4 +54,4 @@ app.listen(PORT, HOST, () => {
 });
 
 
-// # The update the Server.js and also want to  check if link to my githun account
+// The update the Server.js and also want to  check if link to my githun account
